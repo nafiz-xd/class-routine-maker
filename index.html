@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Routine Maker — Weekly Class Schedule Builder</title>
+<meta name="description" content="Build your weekly class routine, see today's classes at a glance, and print a clean schedule. Data stays in your browser.">
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --ink:#1e2433;
+    --muted:#6b7280;
+    --line:#e5e8f0;
+    --accent:#4f46e5;
+    --accent-dark:#4338ca;
+    --today-bg:#eef2ff;
+    --danger:#dc2626;
+    --radius:14px;
+    --shadow:0 6px 24px rgba(30,36,51,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  a{color:var(--accent)}
+
+  /* ---------- Header ---------- */
+  header{
+    background:linear-gradient(120deg,#4f46e5,#7c3aed);
+    color:#fff;
+    padding:26px 20px 22px;
+  }
+  .header-inner{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .brand h1{font-size:1.65rem;font-weight:800;letter-spacing:.2px}
+  .brand p{opacity:.88;font-size:.92rem;margin-top:3px}
+  .header-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    border:none;cursor:pointer;font:inherit;font-weight:600;font-size:.92rem;
+    padding:10px 18px;border-radius:10px;transition:.15s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn-light{background:#fff;color:var(--accent-dark)}
+  .btn-light:hover{background:#eef2ff}
+  .btn-ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45)}
+  .btn-ghost:hover{background:rgba(255,255,255,.28)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-dark)}
+  .btn-danger{background:#fee2e2;color:var(--danger)}
+  .btn-danger:hover{background:#fecaca}
+  .btn-plain{background:#eef0f6;color:var(--ink)}
+  .btn-plain:hover{background:#e2e6f0}
+
+  main{max-width:1200px;margin:0 auto;padding:20px}
+
+  /* ---------- Today strip ---------- */
+  .today-strip{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px 18px;margin-bottom:20px;
+  }
+  .today-strip h2{font-size:1.05rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .today-strip h2 .date{color:var(--muted);font-weight:500;font-size:.88rem}
+  .today-list{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .today-item{
+    border:1px solid var(--line);border-left:5px solid var(--accent);
+    border-radius:10px;padding:9px 13px;background:#fbfbfe;min-width:180px;flex:1 1 180px;max-width:300px;
+  }
+  .today-item .t-time{font-size:.8rem;font-weight:700;color:var(--accent-dark)}
+  .today-item .t-name{font-weight:700;margin:2px 0}
+  .today-item .t-meta{font-size:.8rem;color:var(--muted)}
+  .badge{
+    display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;
+    padding:2px 8px;border-radius:999px;vertical-align:middle;
+  }
+  .badge-now{background:#dcfce7;color:#166534}
+  .badge-next{background:#fef3c7;color:#92400e}
+  .badge-today{background:#fff;color:var(--accent-dark)}
+  .today-empty{color:var(--muted);margin-top:10px;font-size:.95rem}
+
+  /* ---------- Week grid ---------- */
+  .grid{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:start;
+  }
+  .day-col{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;min-height:120px;
+  }
+  .day-col.is-today{border:2px solid var(--accent);background:var(--today-bg);box-shadow:var(--shadow)}
+  .day-head{
+    padding:11px 13px;border-bottom:1px solid var(--line);
+    display:flex;align-items:baseline;justify-content:space-between;gap:6px;
+  }
+  .day-col.is-today .day-head{background:#e0e7ff;border-bottom-color:#c7d2fe}
+  .day-name{font-weight:800;font-size:.95rem}
+  .day-date{font-size:.75rem;color:var(--muted);font-weight:600}
+  .day-body{padding:10px;display:flex;flex-direction:column;gap:9px}
+  .day-empty{color:var(--muted);font-size:.83rem;text-align:center;padding:12px 4px}
+
+  .class-block{
+    border-radius:10px;padding:9px 11px;position:relative;
+    border:1px solid var(--line);border-left:5px solid #999;background:#fff;
+  }
+  .class-block .c-time{font-size:.74rem;font-weight:800;letter-spacing:.2px}
+  .class-block .c-name{font-weight:700;font-size:.92rem;margin:2px 0;line-height:1.25}
+  .class-block .c-meta{font-size:.78rem;color:var(--muted);line-height:1.45}
+  .class-block .c-actions{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+  .icon-btn{
+    border:none;background:rgba(255,255,255,.85);cursor:pointer;border-radius:7px;
+    width:24px;height:24px;font-size:.8rem;line-height:1;display:flex;align-items:center;justify-content:center;
+    color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12);
+  }
+  .icon-btn:hover{background:#fff;transform:scale(1.08)}
+  .icon-btn.del{color:var(--danger)}
+  .overlap-tag{
+    display:inline-block;margin-top:5px;font-size:.68rem;font-weight:800;color:#991b1b;
+    background:#fee2e2;border-radius:6px;padding:1px 6px;
+  }
+
+  .stats{color:var(--muted);font-size:.88rem;margin:14px 2px 0}
+  footer{max-width:1200px;margin:0 auto;padding:6px 20px 30px;color:var(--muted);font-size:.85rem}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(20,22,35,.55);display:none;
+    align-items:flex-start;justify-content:center;padding:24px 14px;z-index:50;overflow-y:auto;
+  }
+  .overlay.open{display:flex}
+  .modal{
+    background:#fff;border-radius:16px;width:100%;max-width:460px;padding:22px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+  }
+  .modal h3{font-size:1.15rem;margin-bottom:14px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:.82rem;font-weight:700;margin-bottom:5px}
+  .field label .opt{color:var(--muted);font-weight:500}
+  .field input,.field select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:.95rem;background:#fff;
+  }
+  .field input:focus,.field select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .color-row{display:flex;align-items:center;gap:10px}
+  .color-row input[type=color]{width:52px;height:38px;padding:2px;cursor:pointer}
+  .color-note{font-size:.78rem;color:var(--muted)}
+  .form-error{display:none;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:9px;padding:9px 12px;font-size:.86rem;margin-bottom:12px}
+  .form-error.show{display:block}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+
+  .print-title{display:none}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1080px){ .grid{grid-template-columns:repeat(3,1fr)} }
+  @media (max-width:680px){
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .brand h1{font-size:1.35rem}
+    .today-item{max-width:none}
+  }
+  @media (max-width:430px){ .grid{grid-template-columns:1fr} .row2{grid-template-columns:1fr} }
+
+  /* ---------- Print ---------- */
+  @media print{
+    body{background:#fff}
+    header,.today-strip,.stats,footer,.overlay,.c-actions{display:none !important}
+    main{padding:0;max-width:none}
+    .print-title{display:block;text-align:center;margin:6px 0 14px}
+    .print-title h1{font-size:20px}
+    .print-title p{font-size:12px;color:#555}
+    .grid{grid-template-columns:repeat(6,1fr) !important;gap:8px}
+    .day-col{border:1px solid #bbb;box-shadow:none;break-inside:avoid}
+    .day-col.is-today{border:1px solid #bbb;background:#fff;box-shadow:none}
+    .day-col.is-today .day-head{background:#f3f4f6}
+    .class-block,.today-item,.day-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:landscape;margin:10mm}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>📅 Class Routine Maker</h1>
+      <p>Build your weekly class routine — today's classes are highlighted automatically.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-light" id="addBtnTop">＋ Add Class</button>
+      <button class="btn btn-ghost" id="printBtn">🖨 Print Routine</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Today's classes strip -->
+  <section class="today-strip" id="todayStrip" aria-live="polite"></section>
+
+  <div class="print-title">
+    <h1>Weekly Class Routine</h1>
+    <p id="printWeek"></p>
+  </div>
+
+  <!-- Weekly grid -->
+  <section class="grid" id="grid"></section>
+
+  <p class="stats" id="stats"></p>
+</main>
+
+<footer>
+  Your routine is saved automatically in this browser (localStorage) — no account needed.
+  Friday is the weekend. Built by Nafiz Bin Azad.
+</footer>
+
+<!-- Add / Edit modal -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Add Class</h3>
+    <div class="form-error" id="formError"></div>
+    <form id="classForm" novalidate>
+      <div class="field">
+        <label for="fName">Course Name *</label>
+        <input id="fName" type="text" placeholder="e.g. C Programming" required>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="fCode">Course Code <span class="opt">(optional)</span></label>
+          <input id="fCode" type="text" placeholder="e.g. CSE 1101">
+        </div>
+        <div class="field">
+          <label for="fRoom">Room <span class="opt">(optional)</span></label>
+          <input id="fRoom" type="text" placeholder="e.g. Room 402 / Lab 2">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fTeacher">Teacher <span class="opt">(optional)</span></label>
+        <input id="fTeacher" type="text" placeholder="e.g. Dr. Rahman">
+      </div>
+      <div class="field">
+        <label for="fDay">Day *</label>
+        <select id="fDay"></select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="fStart">Start Time *</label>
+          <input id="fStart" type="time" required>
+        </div>
+        <div class="field">
+          <label for="fEnd">End Time *</label>
+          <input id="fEnd" type="time" required>
+        </div>
+      </div>
+      <div class="field">
+        <label>Color</label>
+        <div class="color-row">
+          <input id="fColor" type="color" value="#4f46e5">
+          <span class="color-note">Auto-picked from the course name — change it if you like.</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="deleteBtn" style="display:none;margin-right:auto">Delete</button>
+        <button type="button" class="btn btn-plain" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">Save Class</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* Bangladesh university week: Saturday–Thursday. Friday (jsDay 5) is the weekend. */
+  var DAYS = [
+    { name: "Saturday",  js: 6 },
+    { name: "Sunday",    js: 0 },
+    { name: "Monday",    js: 1 },
+    { name: "Tuesday",   js: 2 },
+    { name: "Wednesday", js: 3 },
+    { name: "Thursday",  js: 4 }
+  ];
+  var DAY_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var PALETTE = ["#4f46e5","#0891b2","#059669","#d97706","#dc2626","#7c3aed","#db2777","#2563eb","#0d9488","#ea580c"];
+  var STORE_KEY = "class-routine-maker-v1";
+
+  var grid = document.getElementById("grid");
+  var strip = document.getElementById("todayStrip");
+  var statsEl = document.getElementById("stats");
+  var overlay = document.getElementById("overlay");
+  var form = document.getElementById("classForm");
+  var formError = document.getElementById("formError");
+  var modalTitle = document.getElementById("modalTitle");
+  var deleteBtn = document.getElementById("deleteBtn");
+
+  var fName = document.getElementById("fName"),
+      fCode = document.getElementById("fCode"),
+      fRoom = document.getElementById("fRoom"),
+      fTeacher = document.getElementById("fTeacher"),
+      fDay = document.getElementById("fDay"),
+      fStart = document.getElementById("fStart"),
+      fEnd = document.getElementById("fEnd"),
+      fColor = document.getElementById("fColor");
+
+  var editingId = null;
+  var classes = load();
+
+  /* ---------------- Storage ---------------- */
+  function seedData(){
+    return [
+      { id: uid(), name: "C Programming",       code: "CSE 1101", teacher: "Dr. Rahman",    room: "Room 402", day: "Saturday",  start: "09:00", end: "10:30", color: colorFor("C Programming") },
+      { id: uid(), name: "English",             code: "ENG 1101", teacher: "Ms. Chowdhury", room: "Room 305", day: "Saturday",  start: "11:00", end: "12:00", color: colorFor("English") },
+      { id: uid(), name: "Discrete Mathematics",code: "CSE 1203", teacher: "Mr. Hasan",     room: "Room 401", day: "Sunday",    start: "10:00", end: "11:30", color: colorFor("Discrete Mathematics") },
+      { id: uid(), name: "Physics",             code: "PHY 1101", teacher: "Dr. Karim",     room: "Room 210", day: "Sunday",    start: "12:00", end: "13:30", color: colorFor("Physics") },
+      { id: uid(), name: "C Programming Lab",   code: "CSE 1102", teacher: "Dr. Rahman",    room: "Lab 2",    day: "Monday",    start: "09:00", end: "12:00", color: colorFor("C Programming Lab") },
+      { id: uid(), name: "Discrete Mathematics",code: "CSE 1203", teacher: "Mr. Hasan",     room: "Room 401", day: "Tuesday",   start: "09:00", end: "10:30", color: colorFor("Discrete Mathematics") },
+      { id: uid(), name: "English",             code: "ENG 1101", teacher: "Ms. Chowdhury", room: "Room 305", day: "Tuesday",   start: "11:00", end: "12:00", color: colorFor("English") },
+      { id: uid(), name: "Physics",             code: "PHY 1101", teacher: "Dr. Karim",     room: "Room 210", day: "Wednesday", start: "10:00", end: "11:30", color: colorFor("Physics") },
+      { id: uid(), name: "C Programming",       code: "CSE 1101", teacher: "Dr. Rahman",    room: "Room 402", day: "Thursday",  start: "09:00", end: "10:30", color: colorFor("C Programming") },
+      { id: uid(), name: "Physics Lab",         code: "PHY 1102", teacher: "Dr. Karim",     room: "Physics Lab", day: "Thursday", start: "11:00", end: "14:00", color: colorFor("Physics Lab") }
+    ];
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw === null) {
+        var seed = seedData();
+        localStorage.setItem(STORE_KEY, JSON.stringify(seed));
+        return seed;
+      }
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return seedData();
+    }
+  }
+  function save(){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(classes)); } catch (e) {}
+  }
+
+  /* ---------------- Helpers ---------------- */
+  function uid(){
+    return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function colorFor(name){
+    var h = 0, s = String(name || "").toLowerCase();
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+  }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function toMin(t){ var p = String(t).split(":"); return (+p[0]) * 60 + (+p[1]); }
+  function fmtTime(t){
+    var p = String(t).split(":"), h = +p[0], m = p[1];
+    var ap = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + m + " " + ap;
+  }
+  function byStart(a, b){ return toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end); }
+  function classesOn(dayName){
+    return classes.filter(function(c){ return c.day === dayName; }).sort(byStart);
+  }
+  function todayJs(){ return new Date().getDay(); }
+  function todayDayObj(){
+    var js = todayJs();
+    for (var i = 0; i < DAYS.length; i++) if (DAYS[i].js === js) return DAYS[i];
+    return null; /* Friday */
+  }
+  /* Date of each weekday in the current (Saturday-start) week */
+  function dateForDay(dayObj){
+    var now = new Date();
+    var diff = (now.getDay() - dayObj.js + 7) % 7;
+    /* If today is Friday, show the week that just passed (Sat–Thu before it) */
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff);
+    return d;
+  }
+  function fmtDate(d){
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  }
+  function overlapIds(dayName){
+    var list = classesOn(dayName), bad = {};
+    for (var i = 0; i < list.length; i++){
+      for (var j = i + 1; j < list.length; j++){
+        if (toMin(list[j].start) < toMin(list[i].end)) { bad[list[i].id] = true; bad[list[j].id] = true; }
+      }
+    }
+    return bad;
+  }
+
+  /* ---------------- Render: today's strip ---------------- */
+  function renderStrip(){
+    var now = new Date();
+    var todayObj = todayDayObj();
+    var fullDate = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    var html = "";
+
+    if (!todayObj) {
+      html += "<h2>Today's Classes <span class='date'>" + esc(fullDate) + "</span></h2>";
+      html += "<p class='today-empty'>🎉 It's <strong>Friday</strong> — the weekend! No classes today. Rest up and enjoy your day off.</p>";
+      strip.innerHTML = html;
+      return;
+    }
+
+    var todays = classesOn(todayObj.name);
+    html += "<h2>Today's Classes — " + esc(todayObj.name) + " <span class='date'>" + esc(fullDate) + "</span></h2>";
+
+    if (!todays.length) {
+      html += "<p class='today-empty'>No classes scheduled for today. A free day — perfect for revision or rest! ✨</p>";
+      strip.innerHTML = html;
+      return;
+    }
+
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var nextMarked = false;
+    html += "<div class='today-list'>";
+    todays.forEach(function(c){
+      var s = toMin(c.start), e = toMin(c.end);
+      var tag = "";
+      if (nowMin >= s && nowMin < e) tag = " <span class='badge badge-now'>Happening now</span>";
+      else if (!nextMarked && nowMin < s) { tag = " <span class='badge badge-next'>Up next</span>"; nextMarked = true; }
+      var meta = [c.code, c.room, c.teacher].filter(Boolean).map(esc).join(" · ");
+      html += "<div class='today-item' style='border-left-color:" + esc(c.color) + "'>"
+            + "<div class='t-time'>" + fmtTime(c.start) + " – " + fmtTime(c.end) + tag + "</div>"
+            + "<div class='t-name'>" + esc(c.name) + "</div>"
+            + (meta ? "<div class='t-meta'>" + meta + "</div>" : "")
+            + "</div>";
+    });
+    html += "</div>";
+    strip.innerHTML = html;
+  }
+
+  /* ---------------- Render: weekly grid ---------------- */
+  function renderGrid(){
+    var todayObj = todayDayObj();
+    var html = "";
+    DAYS.forEach(function(d){
+      var list = classesOn(d.name);
+      var bad = overlapIds(d.name);
+      var isToday = todayObj && todayObj.name === d.name;
+      html += "<div class='day-col" + (isToday ? " is-today" : "") + "'>"
+            + "<div class='day-head'><span class='day-name'>" + esc(d.name) + "</span>"
+            + "<span class='day-date'>" + (isToday ? "<span class='badge badge-today' style='background:var(--accent);color:#fff'>Today</span> " : "") + esc(fmtDate(dateForDay(d))) + "</span></div>"
+            + "<div class='day-body'>";
+      if (!list.length) {
+        html += "<div class='day-empty'>No classes</div>";
+      } else {
+        list.forEach(function(c){
+          var meta = [c.code, c.room, c.teacher].filter(Boolean).map(esc).join(" · ");
+          html += "<div class='class-block' style='border-left-color:" + esc(c.color) + ";background:" + esc(c.color) + "14'>"
+                + "<div class='c-actions'>"
+                + "<button class='icon-btn' data-edit='" + esc(c.id) + "' title='Edit class' aria-label='Edit class'>✎</button>"
+                + "<button class='icon-btn del' data-del='" + esc(c.id) + "' title='Delete class' aria-label='Delete class'>×</button>"
+                + "</div>"
+                + "<div class='c-time' style='color:" + esc(c.color) + "'>" + fmtTime(c.start) + " – " + fmtTime(c.end) + "</div>"
+                + "<div class='c-name'>" + esc(c.name) + "</div>"
+                + (meta ? "<div class='c-meta'>" + meta + "</div>" : "")
+                + (bad[c.id] ? "<span class='overlap-tag'>⚠ Overlaps another class</span>" : "")
+                + "</div>";
+        });
+      }
+      html += "</div></div>";
+    });
+    grid.innerHTML = html;
+
+    var total = classes.length;
+    statsEl.textContent = total === 0
+      ? "No classes yet — click “Add Class” to build your routine."
+      : total + " class" + (total === 1 ? "" : "es") + " per week · Friday is off.";
+
+    var wk = document.getElementById("printWeek");
+    if (wk) {
+      var first = dateForDay(DAYS[0]), last = dateForDay(DAYS[DAYS.length - 1]);
+      wk.textContent = "Week of " + fmtDate(first) + " – " + fmtDate(last) + ", " + last.getFullYear();
+    }
+  }
+
+  function render(){ renderStrip(); renderGrid(); }
+
+  /* ---------------- Modal / form ---------------- */
+  DAYS.forEach(function(d){
+    var opt = document.createElement("option");
+    opt.value = d.name; opt.textContent = d.name;
+    fDay.appendChild(opt);
+  });
+
+  function showError(msg){
+    formError.textContent = msg;
+    formError.classList.add("show");
+  }
+  function hideError(){ formError.classList.remove("show"); formError.textContent = ""; }
+
+  function openModal(cls){
+    hideError();
+    form.reset();
+    if (cls) {
+      editingId = cls.id;
+      modalTitle.textContent = "Edit Class";
+      fName.value = cls.name || "";
+      fCode.value = cls.code || "";
+      fRoom.value = cls.room || "";
+      fTeacher.value = cls.teacher || "";
+      fDay.value = cls.day;
+      fStart.value = cls.start;
+      fEnd.value = cls.end;
+      fColor.value = cls.color || colorFor(cls.name);
+      deleteBtn.style.display = "";
+    } else {
+      editingId = null;
+      modalTitle.textContent = "Add Class";
+      var t = todayDayObj();
+      fDay.value = t ? t.name : "Saturday";
+      fStart.value = "09:00";
+      fEnd.value = "10:30";
+      fColor.value = PALETTE[classes.length % PALETTE.length];
+      deleteBtn.style.display = "none";
+    }
+    overlay.classList.add("open");
+    setTimeout(function(){ fName.focus(); }, 30);
+  }
+  function closeModal(){ overlay.classList.remove("open"); editingId = null; }
+
+  fName.addEventListener("input", function(){
+    if (!editingId) fColor.value = colorFor(fName.value || "Class");
+  });
+
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var name = fName.value.trim();
+    if (!name) { showError("Please enter a course name."); fName.focus(); return; }
+    if (!fStart.value || !fEnd.value) { showError("Please set both start and end times."); return; }
+    if (toMin(fEnd.value) <= toMin(fStart.value)) { showError("End time must be after the start time."); return; }
+
+    var data = {
+      name: name,
+      code: fCode.value.trim(),
+      teacher: fTeacher.value.trim(),
+      room: fRoom.value.trim(),
+      day: fDay.value,
+      start: fStart.value,
+      end: fEnd.value,
+      color: fColor.value
+    };
+    if (editingId) {
+      for (var i = 0; i < classes.length; i++) {
+        if (classes[i].id === editingId) { data.id = editingId; classes[i] = data; break; }
+      }
+    } else {
+      data.id = uid();
+      classes.push(data);
+    }
+    save(); render(); closeModal();
+  });
+
+  function deleteClass(id){
+    var cls = null;
+    classes.forEach(function(c){ if (c.id === id) cls = c; });
+    if (!cls) return;
+    if (!window.confirm("Delete \"" + cls.name + "\" (" + cls.day + ", " + fmtTime(cls.start) + ")?")) return;
+    classes = classes.filter(function(c){ return c.id !== id; });
+    save(); render();
+    if (editingId === id) closeModal();
+  }
+
+  deleteBtn.addEventListener("click", function(){ if (editingId) deleteClass(editingId); });
+  document.getElementById("cancelBtn").addEventListener("click", closeModal);
+  overlay.addEventListener("click", function(ev){ if (ev.target === overlay) closeModal(); });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closeModal(); });
+
+  grid.addEventListener("click", function(ev){
+    var editBtn = ev.target.closest("[data-edit]");
+    var delBtn = ev.target.closest("[data-del]");
+    if (delBtn) { deleteClass(delBtn.getAttribute("data-del")); return; }
+    if (editBtn) {
+      var id = editBtn.getAttribute("data-edit");
+      classes.forEach(function(c){ if (c.id === id) openModal(c); });
+    }
+  });
+
+  document.getElementById("addBtnTop").addEventListener("click", function(){ openModal(null); });
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
